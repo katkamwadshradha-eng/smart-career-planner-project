@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Smart Career Planner</title>
+  <style>
+    body {
+      margin:0;
+      font-family:Arial;
+      background: linear-gradient(to right,#8e2de2,#ff9a9e);
+    }
+    .navbar {
+      background:#5a0f7a;
+      color:white;
+      padding:15px;
+      text-align:center;
+      font-size:20px;
+    }
+    .container {
+      padding:20px;
+      max-width:1200px;
+      margin:auto;
+    }
+    .grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+      gap:15px;
+    }
+    .card {
+      background:#fff0f6;
+      padding:15px;
+      border-radius:15px;
+      box-shadow:0 5px 15px rgba(0,0,0,0.2);
+    }
+    button {
+      width:100%;
+      padding:8px;
+      margin-top:5px;
+      background:#8e2de2;
+      color:white;
+      border:none;
+      border-radius:8px;
+      cursor:pointer;
+    }
+    input,select {
+      width:100%;
+      padding:8px;
+      margin:5px 0;
+    }
+    .progress {
+      background:#eee;
+      border-radius:10px;
+      margin-top:5px;
+    }
+    .progress-bar {
+      height:10px;
+      background:#8e2de2;
+      width:0%;
+      border-radius:10px;
+    }
+    .hidden{display:none;}
+    p{margin:5px 0;}
+    li{margin:5px 0;}
+  </style>
+</head>
+<body>
+
+<div class="navbar">🎯 Smart Career Planner</div>
+
+<!-- Login Page -->
+<div id="loginPage" class="container">
+  <div class="card">
+    <h3>Login</h3>
+    <input id="loginEmail" placeholder="Email">
+    <input id="loginPassword" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p onclick="showSignup()" style="cursor:pointer; color:blue;">Sign Up</p>
+  </div>
+</div>
+
+<!-- Signup Page -->
+<div id="signupPage" class="container hidden">
+  <div class="card">
+    <h3>Sign Up</h3>
+    <input id="signupEmail" placeholder="Email">
+    <input id="signupPassword" placeholder="Password">
+    <button onclick="signup()">Create</button>
+  </div>
+</div>
+
+<!-- Dashboard Page -->
+<div id="dashboardPage" class="container hidden">
+  <div class="grid">
+
+    <!-- Career Roadmap -->
+    <div class="card" id="careerCard">
+      <h3>Career Roadmap</h3>
+      <select id="career">
+        <option>Engineer</option>
+        <option>Doctor</option>
+        <option>Designer</option>
+      </select>
+      <input id="years" placeholder="Years">
+      <p id="roadmap"></p>
+      <p id="suggestion"></p>
+    </div>
+
+    <!-- Task Manager -->
+    <div class="card" id="taskCard">
+      <h3>Task Manager</h3>
+      <input id="taskInput" placeholder="Add Task">
+      <button onclick="addTask()">Add</button>
+      <ul id="taskList"></ul>
+      <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+      <p id="weekly"></p>
+    </div>
+
+    <!-- Motivation -->
+    <div class="card" id="moodCard">
+      <h3>Motivation</h3>
+      <select id="mood">
+        <option>Happy</option>
+        <option>Normal</option>
+        <option>Stressed</option>
+      </select>
+      <p id="quote"></p>
+    </div>
+
+    <!-- Generate Full Plan Button -->
+    <button style="grid-column:1/-1;" onclick="generateFullPlan()">Generate Full Plan</button>
+
+    <!-- Hidden cards initially -->
+    <div class="card hidden" id="studyTimerCard">
+      <h3>Study Timer ⏰</h3>
+      <p id="timer">25:00</p>
+      <button onclick="startTimer()">Start</button>
+      <button onclick="resetTimer()">Reset</button>
+    </div>
+
+    <div class="card hidden" id="reminderCard">
+      <h3>Reminder 🔔</h3>
+      <p id="remindMsg"></p>
+    </div>
+
+    <div class="card hidden" id="focusCard">
+      <h3>Focus Score 🧠</h3>
+      <p id="focusScore"></p>
+    </div>
+
+    <div class="card hidden" id="timetableCard">
+      <h3>Timetable Generator</h3>
+      <input id="hours" placeholder="Study hours">
+      <p id="table"></p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let tasks=[];
+let time=1500;
+let interval;
+let timerUsed = false;
+
+// Login & Signup
+function showSignup(){
+  loginPage.classList.add("hidden");
+  signupPage.classList.remove("hidden");
+}
+function login(){
+  if(loginEmail.value===localStorage.getItem("email") &&
+     loginPassword.value===localStorage.getItem("password")){
+    loginPage.classList.add("hidden");
+    dashboardPage.classList.remove("hidden");
+  } else {
+    alert("Invalid credentials");
+  }
+}
+function signup(){
+  localStorage.setItem("email",signupEmail.value);
+  localStorage.setItem("password",signupPassword.value);
+  alert("Account created");
+}
+
+// Career Roadmap
+function generateRoadmap(){
+ let c=career.value;
+ let y=parseInt(years.value)||4;
+
+ let data={
+  Engineer:["Coding","DSA","Projects","Internship"],
+  Doctor:["Biology","NEET","MBBS","Training"],
+  Designer:["Basics","Tools","Portfolio","Freelancing"]
+ };
+
+ let plan="";
+ for(let i=1;i<=y;i++){
+  plan+="Year "+i+": "+data[c][(i-1)%4]+"<br>";
+ }
+ roadmap.innerHTML=plan;
+
+ let sug={
+  Engineer:"Focus on coding daily 💻",
+  Doctor:"Focus on Biology & NEET 🧬",
+  Designer:"Practice design tools 🎨"
+ };
+ suggestion.innerText=sug[c];
+}
+
+// Task Manager
+function addTask(){
+ if(taskInput.value==="") return;
+ tasks.push({t:taskInput.value,d:false});
+ taskInput.value="";
+ loadTasks();
+}
+function loadTasks(){
+ taskList.innerHTML="";
+ let done=0;
+ tasks.forEach((x,i)=>{
+  let li=document.createElement("li");
+  let cb=document.createElement("input");
+  cb.type="checkbox";
+  cb.onchange=function(){x.d=this.checked; loadTasks();}
+  if(x.d) done++;
+  li.appendChild(cb);
+  li.append(" "+x.t);
+  taskList.appendChild(li);
+ });
+ progressBar.style.width=(tasks.length?done/tasks.length*100:0)+"%";
+ weekly.innerText="Tasks completed: "+done;
+}
+
+// Study Timer
+function startTimer(){
+  timerUsed = true;
+  clearInterval(interval);
+  interval=setInterval(()=>{
+    let m=Math.floor(time/60);
+    let s=time%60;
+    timer.innerText=`${m}:${s<10?"0":""}${s}`;
+    if(time--<=0) clearInterval(interval);
+  },1000);
+}
+function resetTimer(){time=1500; timer.innerText="25:00"; clearInterval(interval);}
+
+// Timetable
+function generateTable(){
+ let h = parseInt(document.getElementById("hours").value);
+ if(isNaN(h) || h<=0){
+   table.innerHTML="Please enter valid study hours";
+   return;
+ }
+ let subjects=["Biology 🧬","Chemistry ⚗️","Physics ⚡"];
+ let out="";
+ for(let i=1;i<=h;i++){
+   out+="Hour "+i+": "+subjects[(i-1)%subjects.length]+"<br>";
+ }
+ table.innerHTML=out;
+}
+
+// Motivation
+function motivation(){
+ let m=mood.value;
+ let q={
+  Happy:["Keep shining 🌟","You’re doing great 🚀","Amazing progress! 💪"],
+  Normal:["Stay consistent 🎯","Keep moving 📈","Small steps every day!"],
+  Stressed:["Take a break 💛","You got this 💪","Relax & refresh! 🌿"]
+ };
+ let arr=q[m];
+ quote.innerText=arr[Math.floor(Math.random()*arr.length)];
+}
+
+// Reminder
+function reminder(){
+ remindMsg.innerText="Don't forget to complete today's tasks! 🔔";
+}
+
+// Focus Score
+function calculateFocus(){
+ let score=0;
+ let completed = tasks.filter(t=>t.d).length;
+ if(tasks.length>0) score += (completed/tasks.length)*50;
+ if(timerUsed) score += 30;
+ if(table.innerText.length>0) score +=20;
+ focusScore.innerText="Your Focus Score: "+Math.round(score)+"% 🔥";
+}
+
+// Weakness Detector
+function checkWeakness(){
+ let weakAreas=[];
+ tasks.forEach(t=>{
+   if(!t.d){
+     if(t.t.toLowerCase().includes("bio")) weakAreas.push("Biology");
+     if(t.t.toLowerCase().includes("chem")) weakAreas.push("Chemistry");
+     if(t.t.toLowerCase().includes("phy")) weakAreas.push("Physics");
+   }
+ });
+ if(weakAreas.length===0){
+   weak.innerText="Great! No weak areas 🎉";
+ }else{
+   weak.innerText="Focus more on: "+[...new Set(weakAreas)].join(", ")+" ⚠️";
+ }
+}
+
+// Generate Full Plan
+function generateFullPlan(){
+  generateRoadmap();
+  loadTasks();
+  motivation();
+
+  // Reveal hidden cards
+  studyTimerCard.classList.remove("hidden");
+  reminderCard.classList.remove("hidden");
+  focusCard.classList.remove("hidden");
+  timetableCard.classList.remove("hidden");
+
+  // Auto-fill remaining sections
+  reminder();
+  calculateFocus();
+  document.getElementById("hours").value = 5;
+  generateTable();
+}
+</script>
+
+</body>
+</html>
